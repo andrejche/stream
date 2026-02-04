@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Video Stream Upload</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #121212;
+      color: #fff;
+      text-align: center;
+      margin: 0;
+      padding: 50px;
+    }
+    h1 {
+      color: #00bfff;
+      margin-bottom: 20px;
+    }
+    #dropzone {
+      width: 400px;
+      height: 200px;
+      border: 3px dashed #555;
+      margin: 0 auto 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      cursor: pointer;
+      border-radius: 15px;
+      transition: all 0.3s;
+      background: #1e1e1e;
+    }
+    #dropzone.hover {
+      border-color: #00bfff;
+      background: #222;
+    }
+    #dropzone p {
+      margin: 5px 0;
+    }
+    input[type="file"] { display: none; }
+    #link {
+      margin-top: 20px;
+      word-break: break-word;
+      font-size: 1.1em;
+    }
+    .error { color: #ff4d4d; }
+    .success { color: #00ff90; }
+  </style>
+</head>
+<body>
+  <h1>🎬 Upload Your Video</h1>
+  <div id="dropzone">
+    <p>Drag & Drop Video Here</p>
+    <p>or Click to Browse</p>
+  </div>
+  <input type="file" id="fileInput" accept="video/*">
+  <div id="link"></div>
+
+  <script>
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const linkDiv = document.getElementById('link');
+
+    // Drag events
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('hover'); });
+    dropzone.addEventListener('dragleave', e => dropzone.classList.remove('hover'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('hover');
+      if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+    });
+
+    // Click to browse
+    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length > 0) handleFile(fileInput.files[0]);
+    });
+
+    // Handle file
+    function handleFile(file) {
+      linkDiv.textContent = ''; // reset
+      // check if file is video
+      if (!file.type.startsWith('video/')) {
+        linkDiv.textContent = '❌ Only video files are allowed!';
+        linkDiv.className = 'error';
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('video', file);
+
+      fetch('/upload', { method: 'POST', body: formData })
+      .then(async res => {
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'Server returned an error');
+        }
+        return res.json();
+      })
+      .then(data => {
+        linkDiv.innerHTML = `✅ Upload successful!<br>Your video link: <a href="${data.url}" target="_blank">${data.url}</a>`;
+        linkDiv.className = 'success';
+      })
+      .catch(err => {
+        console.error('Upload error:', err);
+        linkDiv.textContent = `❌ Upload failed: ${err.message}`;
+        linkDiv.className = 'error';
+      });
+    }
+  </script>
+</body>
+</html>
